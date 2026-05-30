@@ -1,5 +1,7 @@
 import sys
 import os
+import time
+import logging
 
 # Ensure the app module can be imported from the sibling currency-converter-api directory
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'currency-converter-api'))
@@ -7,6 +9,20 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'currency-conve
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+
+# Add request logging middleware
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("uvicorn")
+
+@app.middleware("http")
+async def log_requests(request, call_next):
+    start_time = time.time()
+    response = await call_next(request)
+    process_time = (time.time() - start_time) * 1000
+    logger.info(
+        f"Timestamp: {time.strftime('%Y-%m-%d %H:%M:%S')}, Method: {request.method}, Path: {request.url.path}, Status: {response.status_code}, Response Time: {process_time:.0f}ms"
+    )
+    return response
 
 client = TestClient(app)
 
